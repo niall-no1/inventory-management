@@ -6,6 +6,7 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -106,12 +107,15 @@ export default {
     title: 'Orders',
     description: 'View and manage customer orders',
     allOrders: 'All Orders',
+    submittedOrders: 'Submitted Orders',
     totalOrders: 'Total Orders',
     totalRevenue: 'Total Revenue',
     avgOrderValue: 'Avg Order Value',
     onTimeDelivery: 'On-Time Delivery',
     itemsCount: '{count} items',
     quantity: 'Qty',
+    leadTime: 'Lead Time',
+    days: 'days',
     table: {
       orderNumber: 'Order Number',
       orderId: 'Order ID',
@@ -204,9 +208,38 @@ export default {
     shipped: 'Shipped',
     processing: 'Processing',
     backordered: 'Backordered',
+    submitted: 'Submitted',
     inStock: 'In Stock',
     lowStock: 'Low Stock',
     adequate: 'Adequate'
+  },
+
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Set a budget and place restock orders based on the demand forecast',
+    budget: 'Available Budget',
+    allocated: 'Allocated',
+    remaining: 'Remaining',
+    recommended: 'Recommended Restock',
+    demandGap: 'Demand Gap',
+    quantity: 'Qty',
+    unitCost: 'Unit Cost',
+    lineCost: 'Line Cost',
+    leadTime: 'Lead Time',
+    days: 'days',
+    placeOrder: 'Place Order',
+    orderPlaced: 'Order {orderNumber} placed successfully',
+    noRecommendations: 'No items to restock within this budget',
+    table: {
+      sku: 'SKU',
+      item: 'Item',
+      demandGap: 'Demand Gap',
+      qty: 'Qty',
+      unitCost: 'Unit Cost',
+      lineCost: 'Line Cost',
+      leadTime: 'Lead Time'
+    }
   },
 
   // Trends

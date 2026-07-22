@@ -1,8 +1,11 @@
+import json
+import os
+from datetime import datetime, timedelta
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
 from pydantic import BaseModel
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
+from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, DATA_DIR
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -46,6 +49,29 @@ def apply_filters(items: list, warehouse: Optional[str] = None, category: Option
 
     return filtered
 
+def _persist_orders() -> None:
+    """Write the in-memory orders list back to orders.json so submitted orders survive a restart."""
+    path = os.path.join(DATA_DIR, 'orders.json')
+    with open(path, 'w') as f:
+        json.dump(orders, f, indent=2)
+
+def _next_order_identity() -> tuple:
+    """Return (id, order_number) for a new order.
+
+    Order numbers follow ORD-2025-NNNN. We derive the next sequence from the
+    max existing number (not len(orders)) so it stays collision-free even after
+    orders are persisted and reloaded on restart.
+    """
+    max_seq = 0
+    for o in orders:
+        num = o.get('order_number', '')
+        try:
+            max_seq = max(max_seq, int(num.split('-')[-1]))
+        except (ValueError, IndexError):
+            continue
+    seq = max_seq + 1
+    return str(seq), f"ORD-2025-{seq:04d}"
+
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
@@ -80,6 +106,9 @@ class Order(BaseModel):
     actual_delivery: Optional[str] = None
     warehouse: Optional[str] = None
     category: Optional[str] = None
+    # Optional so the 250 existing orders (which lack it) still validate;
+    # populated only for restock orders submitted via POST /api/restock-orders.
+    lead_time_days: Optional[int] = None
 
 class DemandForecast(BaseModel):
     id: str
@@ -89,6 +118,8 @@ class DemandForecast(BaseModel):
     forecasted_demand: int
     trend: str
     period: str
+    unit_cost: float
+    lead_time_days: int
 
 class BacklogItem(BaseModel):
     id: str
@@ -119,6 +150,17 @@ class CreatePurchaseOrderRequest(BaseModel):
     unit_cost: float
     expected_delivery_date: str
     notes: Optional[str] = None
+
+class RestockOrderItem(BaseModel):
+    item_sku: str
+    item_name: str
+    quantity: int
+    unit_cost: float
+    lead_time_days: int
+
+class CreateRestockOrderRequest(BaseModel):
+    budget: float
+    items: List[RestockOrderItem]
 
 # API endpoints
 @app.get("/")
@@ -160,6 +202,54 @@ def get_order(order_id: str):
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     return order
+
+@app.post("/api/restock-orders", response_model=Order, status_code=201)
+def create_restock_order(req: CreateRestockOrderRequest):
+    """Submit a restocking order built from budget-based demand recommendations.
+
+    The order is stored in-memory (visible immediately via GET /api/orders) and
+    persisted to orders.json. It uses the new "Submitted" status, and its
+    expected delivery is the order date plus the longest item lead time.
+    """
+    if not req.items:
+        raise HTTPException(status_code=400, detail="No items to restock")
+
+    order_id, order_number = _next_order_identity()
+    now = datetime.now()
+    # Delivery is gated by the slowest item, so use the max lead time across the order.
+    max_lead = max(item.lead_time_days for item in req.items)
+    expected = now + timedelta(days=max_lead)
+
+    # Map restock items to the orders.json line-item shape {sku, name, quantity, unit_price}.
+    order_items = [
+        {
+            "sku": it.item_sku,
+            "name": it.item_name,
+            "quantity": it.quantity,
+            "unit_price": it.unit_cost,
+        }
+        for it in req.items
+    ]
+    total_value = round(sum(it.quantity * it.unit_cost for it in req.items), 2)
+
+    new_order = {
+        "id": order_id,
+        "order_number": order_number,
+        "customer": "Internal Restock",
+        "items": order_items,
+        "status": "Submitted",
+        "warehouse": None,
+        "category": None,
+        "order_date": now.strftime("%Y-%m-%dT%H:%M:%S"),
+        "expected_delivery": expected.strftime("%Y-%m-%dT%H:%M:%S"),
+        "total_value": total_value,
+        "actual_delivery": None,
+        "lead_time_days": max_lead,
+    }
+
+    orders.append(new_order)
+    _persist_orders()
+    return new_order
 
 @app.get("/api/demand", response_model=List[DemandForecast])
 def get_demand_forecasts():

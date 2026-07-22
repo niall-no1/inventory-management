@@ -6,6 +6,7 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '補充',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -106,12 +107,15 @@ export default {
     title: '注文',
     description: '顧客注文の表示と管理',
     allOrders: 'すべての注文',
+    submittedOrders: '送信済み注文',
     totalOrders: '総注文数',
     totalRevenue: '総収益',
     avgOrderValue: '平均注文額',
     onTimeDelivery: '定時配達',
     itemsCount: '{count}件',
     quantity: '数量',
+    leadTime: 'リードタイム',
+    days: '日',
     table: {
       orderNumber: '注文番号',
       orderId: '注文ID',
@@ -204,9 +208,38 @@ export default {
     shipped: '出荷済み',
     processing: '処理中',
     backordered: 'バックオーダー',
+    submitted: '送信済み',
     inStock: '在庫あり',
     lowStock: '在庫僅少',
     adequate: '適量'
+  },
+
+  // Restocking
+  restocking: {
+    title: '補充',
+    description: '予算を設定し、需要予測に基づいて補充注文を行います',
+    budget: '利用可能な予算',
+    allocated: '割り当て済み',
+    remaining: '残り',
+    recommended: '推奨補充品目',
+    demandGap: '需要ギャップ',
+    quantity: '数量',
+    unitCost: '単価',
+    lineCost: '小計',
+    leadTime: 'リードタイム',
+    days: '日',
+    placeOrder: '注文する',
+    orderPlaced: '注文 {orderNumber} が正常に送信されました',
+    noRecommendations: 'この予算内で補充できる品目はありません',
+    table: {
+      sku: 'SKU',
+      item: '品目',
+      demandGap: '需要ギャップ',
+      qty: '数量',
+      unitCost: '単価',
+      lineCost: '小計',
+      leadTime: 'リードタイム'
+    }
   },
 
   // Trends
