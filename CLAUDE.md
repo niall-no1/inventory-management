@@ -25,6 +25,18 @@ Use the Task tool with these specialized subagents for appropriate tasks:
 - **ALWAYS use Playwright MCP tools** (`mcp__playwright__*`) for browser testing
   - Test against: `http://localhost:3000` (frontend), `http://localhost:8001` (API)
 
+### GitHub Authentication Setup (WSL)
+The GitHub MCP server (`.mcp.json`) reads its token from the `GITHUB_PERSONAL_ACCESS_TOKEN` env var — it is **not** hardcoded in `.mcp.json` because this repo is public. If `mcp__github__*` calls fail with "Bad credentials", the env var is unset or stale. Fix:
+
+1. Install `gh` locally (no sudo needed) if missing:
+   ```bash
+   mkdir -p ~/.local/bin && cd /tmp && curl -fsSL https://github.com/cli/cli/releases/latest/download/gh_$(curl -fsSL https://api.github.com/repos/cli/cli/releases/latest | grep -oP '"tag_name": "v\K[^"]+' | head -1)_linux_amd64.tar.gz -o gh.tar.gz && tar -xzf gh.tar.gz && cp gh_*_linux_amd64/bin/gh ~/.local/bin/ && echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+   ```
+2. Authenticate: `gh auth login` (GitHub.com → HTTPS → browser login), then `gh auth setup-git` so plain `git push`/`pull` also works.
+3. Feed the same token to the MCP server by appending to `~/.bashrc` (never commit this): `echo "export GITHUB_PERSONAL_ACCESS_TOKEN=\"$(gh auth token)\"" >> ~/.bashrc`
+4. **Restart Claude Code (or reconnect MCP servers) after step 3** — the MCP subprocess only reads the env var at startup, so setting it mid-session does not fix already-running `mcp__github__*` calls.
+5. If `gh` commands target the wrong repo (this repo is a fork — `origin` is your fork, `upstream` is the source repo), pass `-R <owner>/<repo>` explicitly, e.g. `gh pr create -R niall-no1/inventory-management ...`.
+
 ## Stack
 - **Frontend**: Vue 3 + Composition API + Vite (port 3000)
 - **Backend**: Python FastAPI (port 8001)
