@@ -25,6 +25,11 @@ class TestDemandEndpoints:
             assert "forecasted_demand" in forecast
             assert "trend" in forecast
             assert "period" in forecast
+            # Fields added for the restocking feature (budget/lead-time math).
+            assert "unit_cost" in forecast
+            assert isinstance(forecast["unit_cost"], (int, float))
+            assert "lead_time_days" in forecast
+            assert isinstance(forecast["lead_time_days"], int)
 
     def test_demand_forecast_trends(self, client):
         """Test that demand forecasts have valid trend values."""
